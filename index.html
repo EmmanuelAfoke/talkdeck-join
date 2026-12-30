@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src wss:; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#070305">
+<title>Talk Deck: join a game</title>
+<meta property="og:title" content="Join my game of Talk Deck"><meta property="og:description" content="A card game for good company. Opens in your browser, nothing to install.">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<style>
+@font-face{font-family:'Fraunces';font-style:normal;font-weight:100 900;font-display:swap;src:url(fraunces.woff2) format('woff2')}@font-face{font-family:'Fraunces';font-style:italic;font-weight:100 900;font-display:swap;src:url(fraunces-italic.woff2) format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:url(inter-400.woff2) format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:600;font-display:swap;src:url(inter-600.woff2) format('woff2')}@font-face{font-family:'Inter';font-style:normal;font-weight:700;font-display:swap;src:url(inter-700.woff2) format('woff2')}
+/* VOICE occasion: game night with friends
+   IDEA a real card table: felt, a deck you pick up, a stack you deal from
+   PICTURE the dealt card on top of its stack, large and centred
+   COLOUR felt green ground, cream cards, one strong colour per deck
+   TYPE Fraunces for questions and title, Inter for controls
+   LAYOUT one phone screen: decks, whose turn, card stack, buttons; extras fold below */
+:root{color-scheme:dark;--bg:#070305;--felt:#3a0d1c;--ink:#f6e9ee;--mute:#b48b98;--card:#14080d;--cink:#f7ecf0;--line:rgba(255,214,226,.13);--c:#ff3d6e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}html{background:#070305}body{background-attachment:fixed}
+body{margin:0;background-color:var(--bg);background-image:radial-gradient(120% 70% at 50% 35%,var(--felt),transparent 70%),radial-gradient(80% 50% at 85% 0%,#2a0716,transparent 70%);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.wrap{max-width:540px;margin:0 auto;min-height:100%;display:flex;flex-direction:column;gap:14px;padding-block:calc(12px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-bottom,0px));padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+h1{font:italic 800 32px/1 Fraunces,Georgia,serif;letter-spacing:-.02em;margin:0;color:#f3c1cf}
+.stat{color:var(--mute);font-size:14px;white-space:nowrap}
+.decks{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+.deck{border:0;background:none;color:var(--ink);padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font:600 12px Inter,sans-serif;white-space:nowrap}
+.mini{width:100%;aspect-ratio:4/5;border-radius:10px;display:grid;place-items:center;font:800 17px Fraunces,Georgia,serif;color:var(--df,rgba(0,0,0,.6));background:repeating-linear-gradient(135deg,var(--dc) 0 8px,color-mix(in srgb,var(--dc) 84%,#000) 8px 16px);box-shadow:0 6px 12px -8px rgba(0,0,0,.7);transition:transform .2s ease}
+.mini{border:1px solid rgba(255,255,255,.14)}.deck[aria-pressed=true] .mini{transform:translateY(-5px);outline:2px solid #f3c1cf;outline-offset:2px;box-shadow:0 0 18px -4px var(--dc)}
+.deck .lb{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.deck .n{color:var(--mute);font-weight:400;font-size:12px;line-height:1}
+.turn{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+.turn::-webkit-scrollbar{display:none}
+.pl{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:17px;border:1.5px solid var(--line);font:600 14px Inter,sans-serif;white-space:nowrap}
+.pl.on{background:#f3c1cf;color:#2a0a14;border-color:#f3c1cf}
+.pl small{font-weight:400;opacity:.7}
+.stage{flex:1;display:grid;place-items:center;min-height:300px;touch-action:pan-y;user-select:none}
+.stack{position:relative;width:min(100%,360px);width:min(100%,360px,calc((100svh - 380px)*.714));aspect-ratio:5/7}
+.ghost{position:absolute;inset:0;border-radius:22px;background:repeating-linear-gradient(135deg,color-mix(in srgb,var(--c) 55%,#000) 0 10px,color-mix(in srgb,var(--c) 40%,#000) 10px 20px)}
+.g1{transform:translate(7px,9px) rotate(2.5deg);opacity:.6}
+.g2{transform:translate(-7px,13px) rotate(-3deg);opacity:.35}
+.card{position:absolute;inset:0;background:var(--card);color:var(--cink);border-radius:22px;padding:22px 22px 14px;display:flex;flex-direction:column;box-shadow:0 0 0 1px rgba(255,255,255,.06),0 0 60px -18px var(--c),0 26px 40px -22px #000;cursor:pointer;transition:transform .3s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.card::before{content:"";position:absolute;inset:9px;border:1px solid var(--c);border-radius:15px;opacity:.7;pointer-events:none}
+.card::after{content:"";position:absolute;inset:0;border-radius:22px;background:radial-gradient(90% 60% at 50% 0%,color-mix(in srgb,var(--c) 22%,transparent),transparent 70%);pointer-events:none}
+.card.out{transform:translateX(-115%) rotate(-12deg);opacity:0}
+.card.outR{transform:translateX(115%) rotate(12deg);opacity:0}
+.card.in{transform:translateY(26px) scale(.94);opacity:0;transition:none}
+.ctop{display:flex;justify-content:space-between;align-items:center;gap:8px;font:600 13px Inter,sans-serif;position:relative}
+.chip{background:var(--c);color:var(--cf,#111);border-radius:12px;padding:3px 10px;white-space:nowrap}
+.who{color:var(--mute);text-align:right}
+.wild{margin-top:14px;background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--cink);border-radius:12px;padding:10px 12px;font:14px/1.4 Inter,sans-serif;position:relative}
+.wild b{color:var(--c);display:block;font-size:13px}
+.q{flex:1;display:flex;align-items:center;font:600 clamp(22px,6vw,29px)/1.22 Fraunces,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere;position:relative}
+.cfoot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute);position:relative}
+.star{border:0;background:none;font:22px/1 system-ui,sans-serif;min-width:44px;min-height:44px;color:#5e4650;cursor:pointer}
+.star[aria-pressed=true]{color:var(--c)}
+.ctrl{display:grid;grid-template-columns:auto auto 1fr;gap:10px}
+.btn{min-height:52px;border-radius:14px;border:0;font:600 16px Inter,sans-serif;cursor:pointer;padding:0 16px}
+.soft{background:rgba(255,255,255,.07);border:1px solid var(--line);color:var(--ink)}
+.go{background:var(--c);color:var(--cf,#111)}
+.btn:active{transform:translateY(1px)}
+.btn:focus-visible,.deck:focus-visible,summary:focus-visible,.upl:focus-within{outline:2px solid #f3c1cf;outline-offset:2px}
+.panels{display:grid;gap:8px}
+details{background:rgba(255,255,255,.035);border:1px solid var(--line);border-radius:14px;padding:2px 14px}
+summary{cursor:pointer;font-weight:600;min-height:46px;display:flex;align-items:center;justify-content:space-between;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary span{color:var(--mute);font-weight:400;font-size:14px}
+form{display:flex;gap:8px;margin:4px 0 10px}
+.bulk{flex-direction:column}
+input,textarea{flex:1;width:100%;font:16px Inter,sans-serif;padding:12px;border-radius:10px;border:1px solid rgba(255,214,226,.22);background:rgba(0,0,0,.4);color:var(--ink)}
+.items.names{max-height:none}.names li{gap:12px}.names .dot{flex:none;width:22px;height:22px;border-radius:6px;background:var(--dc);border:1px solid rgba(255,255,255,.2)}.names input,.pin{padding:8px 10px}
+.upl{display:flex;flex-direction:column;align-items:center;gap:4px;border:1.5px dashed rgba(255,255,255,.35);border-radius:12px;padding:16px 12px;margin:4px 0 8px;text-align:center;cursor:pointer}
+.upl.over{border-color:var(--c)}
+.upl strong{font-size:15px}.upl span{color:var(--mute);font-size:13px}
+.upl input{position:absolute;opacity:0;width:1px;height:1px}
+.ust{list-style:none;margin:0 0 10px;padding:0;font-size:14px;color:var(--mute)}
+.ust li{padding:4px 0}.ust .ok{color:#7fe0b8}.ust .bad{color:#ff9b85}
+.items{list-style:none;margin:0 0 10px;padding:0;max-height:240px;overflow:auto}
+.items li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.rm{background:none;border:0;color:var(--mute);cursor:pointer;font:14px Inter,sans-serif;min-height:36px;white-space:nowrap}
+.empty{color:var(--mute);font-size:14px;margin:0 0 12px}
+.note{color:var(--mute);font-size:13px;margin:0;text-align:center}
+@media(max-width:560px){.decks{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 10px}.mini{aspect-ratio:5/4}}
+@media(max-width:380px){.deck{font-size:11px}.mini{font-size:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Sprint 28 Dec 2026: deck bar and sheet, card rules, card timer, finger-follow swipe */
+button,.card,summary,.deck{touch-action:manipulation}.card{touch-action:pan-y;-webkit-user-select:none}
+.stack{width:min(100%,360px);width:min(100%,360px,calc((100svh - 316px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.714))}
+.dbar{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:7px 14px 7px 8px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--ink);font:600 17px Inter,sans-serif;text-align:left;cursor:pointer}
+.dbar .mini{width:36px;flex:none;aspect-ratio:4/5;font-size:14px;border-radius:8px}.dbar .t{flex:1}.dbar small{display:block;color:var(--mute);font:400 13px/1.3 Inter,sans-serif}
+.dbar .ch{color:#f3c1cf;font-size:14px;white-space:nowrap}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(3,1,2,.72);display:flex;align-items:flex-end;justify-content:center}
+.sheet .in{width:100%;max-width:560px;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:contain;background:#12070c;border:1px solid var(--line);border-bottom:0;border-radius:22px 22px 0 0;padding:0 16px calc(20px + env(safe-area-inset-bottom,0px))}
+.sheet .hd{position:sticky;top:0;z-index:2;background:#12070c;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:14px 0 10px}
+.sheet h2{font:italic 800 25px/1.1 Fraunces,Georgia,serif;margin:0;color:#f3c1cf}.sheet h3{font:600 15px Inter,sans-serif;margin:20px 0 2px}
+.sheet .btn{min-height:44px;font-size:15px}
+#decks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+#decks .deck{flex-direction:row;align-items:center;gap:10px;text-align:left;white-space:normal;padding:9px;min-height:74px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.035);font-size:15px}
+#decks .mini{width:38px;flex:none;aspect-ratio:4/5;font-size:14px;border-radius:8px}
+#decks .deck[aria-pressed=true]{border-color:var(--dc);background:color-mix(in srgb,var(--dc) 14%,transparent)}#decks .deck[aria-pressed=true] .mini{transform:none;outline:0}
+#decks .lb{display:block;line-height:1.2;overflow:visible}#decks .n{display:block;font-size:12px;line-height:1.3;margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.chips button{min-height:42px;padding:0 13px;border-radius:21px;border:1.5px solid var(--line);background:none;color:var(--mute);font:600 14px Inter,sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{background:#f3c1cf;border-color:#f3c1cf;color:#2a0a14}
+.how{color:color-mix(in srgb,var(--c) 65%,#fff);font:600 13px/1.35 Inter,sans-serif;margin-top:10px;position:relative}
+.tmr{border:1px solid var(--c);background:none;color:var(--cink);border-radius:20px;min-height:42px;padding:0 15px;font:600 14px Inter,sans-serif;font-variant-numeric:tabular-nums;cursor:pointer}.tmr.up{background:var(--c);color:var(--cf,#111)}
+.card.drag{transition:none}.toast{color:#f3c1cf}
+.q.long{font-size:clamp(18px,5vw,23px)}
+@media(max-width:350px){#decks{grid-template-columns:1fr}}
+@media(max-height:700px){.wrap{gap:9px}.stage{min-height:250px}.card{padding:16px 20px 10px}.q{font-size:clamp(19px,5.4vw,25px)}.q.long{font-size:17px}}
+@media(max-height:600px){.stack{width:100%;aspect-ratio:auto;height:390px}}
+/* 30 Dec 2026: two phones */
+.stat{flex:1;text-align:right;overflow:hidden;text-overflow:ellipsis}
+.inv{align-self:center;flex:none;min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid #f3c1cf;background:none;color:#f3c1cf;font:600 14px Inter,sans-serif;cursor:pointer;white-space:nowrap}.inv.on{background:#f3c1cf;color:#2a0a14}
+.pl.rem::before{content:"";width:8px;height:8px;border-radius:50%;background:#4fdc9a}.pl.away{opacity:.5}.pl.away::before{background:#8a7079}
+.ans{border:1px solid var(--line);border-radius:16px;background:rgba(255,255,255,.05);padding:10px}
+.afm{margin:0;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px}.afm .btn{min-height:46px;font-size:15px;padding:0 14px}
+.wait{margin:7px 4px 0;font-size:13px;color:var(--mute)}.ans>.wait:only-child{margin:4px;font-size:15px;color:var(--ink)}
+.shown{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:34vh;overflow:auto}.shown li{padding:2px 4px;overflow-wrap:anywhere}.shown b{display:block;font-size:13px;color:color-mix(in srgb,var(--c) 65%,#fff)}.shown span{font-size:17px}.shown .skip{color:var(--mute);font-style:italic}
+.showall{margin-top:4px}
+body.anson .stack{width:min(100%,360px,calc((100svh - 440px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))*.714));min-width:230px}body.anson .stage{min-height:0}
+@media(max-height:760px){body.anson .stack{width:100%;aspect-ratio:auto;height:max(250px,calc(100svh - 440px))}}
+.qr{background:#fff;border-radius:16px;padding:10px;width:min(210px,56vw);margin:12px auto}.qr svg{display:block;width:100%;height:auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:9px}.lnk{font-size:13px;color:var(--mute);overflow-wrap:anywhere;margin:10px 0 0;text-align:center;-webkit-user-select:all;user-select:all}
+.sheet p{margin:6px 0;font-size:15px}.sheet .items{max-height:none}
+/* 30 Dec 2026: how far each deck goes */
+.rt{display:inline-flex;align-items:center;gap:7px;font:600 12px/1.2 Inter,sans-serif;color:var(--rc);white-space:nowrap}
+.rt i{display:inline-flex;gap:2px}.rt i b{width:5px;height:9px;border-radius:2px;background:rgba(255,255,255,.16)}.rt i b.f{background:var(--rc)}
+#decks .rt{margin-top:5px}#decks .exp{display:block;font-size:12px;line-height:1.3;color:var(--mute);font-weight:400;margin-top:2px}
+.dbar small .rt{margin-right:8px;font-size:13px}
+.rkey{margin:0 0 12px}.rkey .chips{margin:0 0 8px}.rkey .chips button{min-height:40px;padding:0 12px}.rkey .chips button[aria-pressed=false]{color:var(--rc,var(--mute))}.rkey p{margin:0;font-size:14px;color:var(--mute);min-height:21px}
+
+.stack{cursor:default}.card{cursor:default}
+.stat{font-size:14px}
+.gate{margin:auto 0;display:grid;gap:14px;text-align:center;padding:24px 0}.gate h1{font-size:44px}.gate p{margin:0;color:var(--mute)}.gate form{margin:0;display:grid;gap:10px}.gate input{text-align:center;font-size:18px}
+.ctrl{grid-template-columns:1fr 2fr}.ctrl.off{grid-template-columns:1fr}.turnmsg{margin:0;min-height:52px;display:grid;place-items:center;text-align:center;color:var(--mute);border:1px dashed var(--line);border-radius:14px;padding:6px 12px}
+.foot{display:flex;justify-content:center;gap:16px}
+</style></head><body>
+<div class="wrap" id="gate"><div class="gate">
+  <h1>Talk Deck</h1>
+  <p id="gmsg">You've been invited to a card game. Some questions are personal and some are for adults only. You can pass on any card.</p>
+  <form id="gform"><input id="gname" maxlength="20" placeholder="Your name" autocomplete="off" aria-label="Your name"><button class="btn go" type="submit">I'm 18 or over, let me in</button></form>
+</div></div>
+<div class="wrap" id="game" hidden>
+  <header><h1>Talk Deck</h1><span class="stat" id="stat"></span></header>
+  <div class="turn" id="turn" hidden></div>
+  <div class="stage"><div class="stack">
+    <div class="ghost g2"></div><div class="ghost g1"></div>
+    <div class="card" id="card" aria-live="polite">
+      <div class="ctop"><span class="chip" id="tag"></span><span class="who" id="who"></span></div>
+      <div class="how" id="how" hidden></div>
+      <div class="wild" id="wild" hidden><b>Wildcard</b><span id="wildt"></span></div>
+      <div class="q" id="q"></div>
+      <div class="cfoot"><span id="num"></span><span class="tmr" id="tmr" style="display:grid;place-items:center" hidden></span></div>
+    </div></div></div>
+  <div class="ans" id="ans" hidden></div>
+  <div class="ctrl off" id="ctrl"><p class="turnmsg" id="msg"></p><button class="btn soft" id="pass" hidden>Pass</button><button class="btn go" id="next" hidden>Next card</button></div>
+  <div class="foot"><button class="rm" id="leave">Leave the game</button></div>
+</div>
+<script>
+/* Talk Deck, two phones (30 Dec 2026). Shared by the app and by the friend's page.
+   The phones talk through free public message relays, so nothing on the Mac is opened to the internet. Everything is locked with a key made from
+   the secret in the link (after the #, which browsers never send to a website), so a relay only ever sees scrambled text. The address on the relay
+   is made from the same secret. All relays are used at once: if one is down, the others carry on. Nothing is stored on them. */
+const TDLink = (() => {
+  const RELAYS = (window.TD_RELAYS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt']);
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  const b64 = b => btoa(String.fromCharCode(...b)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const newSecret = () => b64(rnd(16)), newId = () => b64(rnd(8)).replace(/[^A-Za-z0-9]/g, 'x');
+  const okSecret = s => /^[A-Za-z0-9_-]{22}$/.test(s || '');
+  const sha = async t => new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(t)));
+  /* the few bytes of MQTT 3.1.1 this needs */
+  const str = s => { const b = enc.encode(s); return [b.length >> 8, b.length & 255, ...b]; };
+  const packet = (type, body) => { let n = body.length; const l = []; do { let d = n % 128; n = n >> 7; if (n) d |= 128; l.push(d); } while (n); const out = new Uint8Array(1 + l.length + body.length); out[0] = type; out.set(l, 1); out.set(body, 1 + l.length); return out; };
+  /* open({secret, role:'h'|'g', onMessage(obj), onState(countOfRelaysUp)}) -> {send, close, wake} */
+  function open(o) {
+    const socks = [], seen = new Map(), me = newId();
+    let key, topicIn, topicOut, dead = false, n = 0;
+    const ready = (async () => {
+      const t = b64((await sha('talkdeck topic ' + o.secret)).slice(0, 18));
+      key = await crypto.subtle.importKey('raw', await sha('talkdeck key ' + o.secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
+      topicOut = 'talkdeck/' + t + '/' + o.role; topicIn = 'talkdeck/' + t + '/' + (o.role === 'h' ? 'g' : 'h');
+      if (!dead) RELAYS.forEach((u, i) => connect(i));
+    })();
+    const up = () => socks.filter(s => s && s.up).length;
+    const changed = () => o.onState && o.onState(up());
+    function connect(i, wait = 1500) {
+      if (dead) return;
+      const s = socks[i] = {up: false, buf: new Uint8Array(0), wait}; let ws;
+      try { ws = s.ws = new WebSocket(RELAYS[i], 'mqtt'); } catch (e) { s.again = setTimeout(() => connect(i, Math.min(wait * 2, 20000)), wait); return; }
+      ws.binaryType = 'arraybuffer';
+      const slow = setTimeout(() => ws.close(), 9000);
+      ws.onopen = () => ws.send(packet(0x10, [...str('MQTT'), 4, 2, 0, 40, ...str('td' + me + i)]));
+      ws.onmessage = ev => {
+        s.last = Date.now();
+        const a = new Uint8Array(ev.data), j = new Uint8Array(s.buf.length + a.length); j.set(s.buf); j.set(a, s.buf.length); s.buf = j;
+        for (;;) {
+          let len = 0, mul = 1, p = 1, b;
+          do { if (p >= s.buf.length) return; b = s.buf[p++]; len += (b & 127) * mul; mul *= 128; } while (b & 128 && p < 6);
+          if (len > 65536) { ws.close(); return; }
+          if (s.buf.length < p + len) return;
+          const type = s.buf[0] >> 4, body = s.buf.slice(p, p + len); s.buf = s.buf.slice(p + len);
+          if (type === 2) { if (body[1] !== 0) { ws.close(); return; } ws.send(packet(0x82, [0, 1, ...str(topicIn), 0])); }
+          else if (type === 9) { clearTimeout(slow); s.up = true; s.wait = 1500; changed(); o.onUp && o.onUp(); }
+          else if (type === 3) { const tl = body[0] * 256 + body[1]; got(body.slice(2 + tl)); }
+        }
+      };
+      ws.onclose = () => { clearTimeout(slow); const was = s.up; s.up = false; if (was) changed(); if (!dead && socks[i] === s) s.again = setTimeout(() => connect(i, Math.min(s.wait * 2, 20000)), s.wait); };
+      ws.onerror = () => {};
+    }
+    async function got(b) {
+      try {
+        const m = JSON.parse(dec.decode(await crypto.subtle.decrypt({name: 'AES-GCM', iv: b.slice(0, 12)}, key, b.slice(12))));
+        if (dead || !m || seen.has(m._)) return;
+        seen.set(m._, 1); if (seen.size > 300) seen.delete(seen.keys().next().value);
+        o.onMessage(m);
+      } catch (e) { /* not ours, or damaged */ }
+    }
+    async function send(obj) {
+      await ready; if (dead) return false;
+      const iv = rnd(12), data = new Uint8Array(await crypto.subtle.encrypt({name: 'AES-GCM', iv}, key, enc.encode(JSON.stringify(Object.assign({_: me + (++n)}, obj)))));
+      const head = str(topicOut), body = new Uint8Array(head.length + 12 + data.length); body.set(head); body.set(iv, head.length); body.set(data, head.length + 12);
+      const p = packet(0x30, body); let sent = 0;
+      socks.forEach(s => { if (s && s.up && s.ws.readyState === 1) { s.ws.send(p); sent++; } });
+      return sent > 0;
+    }
+    const ping = setInterval(() => socks.forEach(s => { if (s && s.up) { if (Date.now() - s.last > 50000) s.ws.close(); else if (s.ws.readyState === 1) s.ws.send(packet(0xC0, [])); } }), 18000);
+    /* a phone that was asleep often holds a dead connection: check at once when it wakes */
+    const wake = () => { if (dead || document.visibilityState !== 'visible') return; socks.forEach((s, i) => { if (!s) return; if (!s.ws || s.ws.readyState > 1) { clearTimeout(s.again); connect(i); } else if (s.up && Date.now() - s.last > 25000) { s.up = false; const w = s.ws; w.onclose = null; w.close(); connect(i); } }); changed(); };
+    document.addEventListener('visibilitychange', wake); window.addEventListener('online', wake);
+    return {send, wake, up, close() { dead = true; clearInterval(ping); document.removeEventListener('visibilitychange', wake); window.removeEventListener('online', wake); socks.forEach(s => { if (!s) return; clearTimeout(s.again); if (s.ws) s.ws.close(); }); }};
+  }
+  /* The answers strip under the card, the same on both phones. a = {on, card, mine, sent, waiting:[names], total, shown:[{name,text}]|null, ends} */
+  function answers(el, onSend) {
+    const mk = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x) e.textContent = x; return e; };
+    let card = null, form = null, inp = null;
+    return a => {
+      el.hidden = !a || !a.on || !a.card; if (el.hidden) { card = null; return; }
+      if (a.shown) {
+        card = null; el.textContent = '';
+        const l = mk('ul', 'shown'); a.shown.forEach(x => { const i = mk('li'); i.append(mk('b', '', x.name), mk('span', x.text ? '' : 'skip', x.text || 'Kept it to themselves')); l.append(i); }); el.append(l); return;
+      }
+      if (a.sent) { card = null; el.textContent = ''; el.append(mk('p', 'wait', a.waiting.length ? 'Locked in. Waiting for ' + a.waiting.join(', ') : 'Locked in')); return; }
+      const said = a.total - a.waiting.length;
+      if (card !== a.card) {
+        card = a.card; el.textContent = ''; form = mk('form', 'afm'); inp = mk('input'); inp.maxLength = 300; inp.placeholder = 'Your secret answer'; inp.autocomplete = 'off'; inp.setAttribute('aria-label', 'Your secret answer');
+        const go = mk('button', 'btn go', 'Lock in'), no = mk('button', 'btn soft', 'Skip'); no.type = 'button';
+        form.append(inp, no, go); form.onsubmit = e => { e.preventDefault(); const v = inp.value.trim(); if (!v) { inp.focus(); return; } inp.blur(); onSend(v.slice(0, 300)); }; no.onclick = () => onSend('');
+        el.append(form, mk('p', 'wait'));
+      }
+      el.querySelector('.wait').textContent = said ? said + ' of ' + a.total + ' locked in' : 'Hidden until everyone has locked in';
+    };
+  }
+  return {open, newSecret, newId, okSecret, answers};
+})();
+
+{
+const $=i=>document.getElementById(i),secret=location.hash.slice(1),ok=TDLink.okSecret(secret);
+const st={get(k){try{return localStorage.getItem(k)||""}catch(e){return ""}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches,root=document.documentElement.style;
+let id=st.get("tdj-"+secret),name=st.get("tdj-name"),net=null,S=null,heardAt=0,lock=null,wl=null,endAt=0,over=false;
+if(!/^[A-Za-z0-9]{6,16}$/.test(id)){id=TDLink.newId();if(ok)st.set("tdj-"+secret,id)}
+$("gname").value=name;
+const stop=m=>{over=true;if(net){net.close();net=null}$("game").hidden=true;$("gate").hidden=false;$("gform").hidden=true;$("gmsg").textContent=m};
+if(!ok)stop("This link isn't complete. Ask your friend to send it again.");
+const draw=TDLink.answers($("ans"),v=>{if(!S||!S.card)return;lock={k:S.card.k,text:v};send({t:"ans",k:lock.k,text:v});show()});
+const send=o=>net&&net.send(Object.assign({id},o));
+const hi=()=>send({t:"hi",name});
+const col=c=>/^#[0-9a-f]{3,8}$/i.test(c)?c:"#ff3d6e";
+function show(){
+  const live=Date.now()-heardAt<26000,c=S&&S.card,mine=!!(c&&c.rid===id);
+  $("stat").textContent=!net||!net.up()?"Connecting":!S?"Joining":live?"In "+S.host+"'s game":"Waiting for "+S.host+"'s phone";
+  if(!S){$("q").textContent="Finding the game. Your friend needs Talk Deck open on their phone.";return}
+  root.setProperty("--c",col(S.c));root.setProperty("--cf",col(S.cf));
+  $("tag").textContent=S.deck+(S.rate?" · "+S.rate:"");$("who").textContent=c&&c.who?(mine?"Your turn":c.who+"'s turn"):"";
+  $("how").hidden=!(c&&c.how);$("how").textContent=c?c.how:"";$("wild").hidden=!(c&&c.wild);$("wildt").textContent=c?c.wild:"";
+  const t=c?c.text:S.host+" is choosing a deck.";$("q").textContent=t;$("q").classList.toggle("long",t.length>105||(t.length>75&&!!c.wild));$("num").textContent=c?c.num:"";
+  const T=$("turn");T.textContent="";T.hidden=!S.players.length;S.players.forEach(p=>{const e=document.createElement("span");e.className="pl"+(p.on?" on":"")+(p.rem?" rem":"")+(p.away?" away":"");e.textContent=p.name;T.append(e)});
+  const a=S.ans||{on:false};
+  if(lock&&(!c||lock.k!==c.k))lock=null;
+  document.body.classList.toggle("anson",!!a.on);
+  draw(a.on?Object.assign({},a,{sent:!!(lock||(a.done||[]).includes(id))}):null);
+  $("next").hidden=$("pass").hidden=!mine;$("msg").hidden=mine;$("ctrl").classList.toggle("off",!mine);
+  $("msg").textContent=!live?"The game is paused until "+S.host+"'s phone is back. Keep this open.":c&&c.who?"It's "+c.who+"'s turn. They deal the next card.":"The next card comes from "+S.host+"'s phone.";
+}
+function heard(m){
+  if(over)return;
+  if(m.t==="end")return stop("The game has ended. Thanks for playing.");
+  if(m.t!=="s"||!m.host||S&&m.s<=S.s)return;
+  heardAt=Date.now();if(Array.isArray(m.out)&&m.out.includes(id))return stop("You're no longer in this game.");
+  const fresh=(m.card&&m.card.k)!==(S&&S.card&&S.card.k)&&S;S=m;endAt=m.left?Date.now()+m.left:0;busy(false);
+  if(lock&&m.card&&m.card.k===lock.k&&m.ans.on&&!m.ans.shown&&!m.ans.done.includes(id))send({t:"ans",k:lock.k,text:lock.text});
+  const c=$("card");if(!fresh||reduce)return show();
+  c.classList.add("out");setTimeout(()=>{show();c.classList.remove("out");c.classList.add("in");void c.offsetWidth;c.classList.remove("in")},190);
+}
+let bt=null;const busy=b=>{clearTimeout(bt);$("next").disabled=$("pass").disabled=b;if(b)bt=setTimeout(()=>{busy(false);hi()},3000)};
+const tap=t=>{if(!S||!S.card)return;busy(true);send({t,k:S.card.k})};
+$("next").onclick=()=>tap("next");$("pass").onclick=()=>tap("pass");
+const awake=()=>{if(navigator.wakeLock&&!wl&&document.visibilityState==="visible")navigator.wakeLock.request("screen").then(w=>{wl=w;w.addEventListener("release",()=>{wl=null})},()=>{})};
+function join(){$("gate").hidden=true;$("game").hidden=false;net=TDLink.open({secret,role:"g",onMessage:heard,onState:show,onUp:hi});show();awake()}
+$("gform").onsubmit=e=>{e.preventDefault();name=$("gname").value.replace(/\s+/g," ").trim();if(!name){$("gname").focus();return}st.set("tdj-name",name);join()};
+$("leave").onclick=()=>{send({t:"bye"});const n=net;net=null;setTimeout(()=>n&&n.close(),500);stop("You've left the game. Open the link again to come back.")};
+document.addEventListener("visibilitychange",()=>{if(net&&document.visibilityState==="visible"){awake();setTimeout(hi,300)}});
+setInterval(()=>{if(net&&document.visibilityState==="visible"){hi();if(Date.now()-heardAt>26000)show()}},8000);
+setInterval(()=>{const t=$("tmr"),s=Math.ceil((endAt-Date.now())/1000);if(!endAt||s<-3){t.hidden=true;return}t.hidden=false;t.textContent=s>0?s+"s":"Time!";t.classList.toggle("up",s<=0)},250);
+}
+</script>
+</body></html>
